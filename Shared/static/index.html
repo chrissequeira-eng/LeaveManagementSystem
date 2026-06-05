@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Management — API Tester</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            background: #0f1419;
+            color: #e7e9ea;
+        }
+        h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+        p.sub { color: #8b98a5; margin-top: 0; font-size: 0.9rem; }
+        .card {
+            background: #16202a;
+            border: 1px solid #2f3336;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin: 1rem 0;
+        }
+        .card h2 { margin-top: 0; font-size: 1rem; }
+        .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+        button {
+            padding: 0.6rem 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .btn-google { background: #4285f4; color: #fff; }
+        .btn-get { background: #00ba7c; color: #fff; }
+        .btn-post { background: #7856ff; color: #fff; }
+        .btn-put { background: #1d9bf0; color: #fff; }
+        .btn-danger { background: #f4212e; color: #fff; }
+        button:hover { opacity: 0.9; }
+        #status {
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+        }
+        #status.ok { background: #003d29; color: #00ba7c; }
+        #status.err { background: #3d1f1f; color: #f4212e; }
+        #status.info { background: #1a2a3a; color: #8b98a5; }
+        pre#output {
+            background: #0f1419;
+            border: 1px solid #2f3336;
+            border-radius: 8px;
+            padding: 1rem;
+            overflow-x: auto;
+            font-size: 0.8rem;
+            min-height: 140px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .hint { font-size: 0.8rem; color: #8b98a5; margin-top: 0.5rem; }
+        .fields {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        label { font-size: 0.75rem; color: #8b98a5; display: block; margin-bottom: 0.2rem; }
+        input, textarea {
+            width: 100%;
+            padding: 0.45rem 0.5rem;
+            border-radius: 6px;
+            border: 1px solid #2f3336;
+            background: #0f1419;
+            color: #e7e9ea;
+            font-size: 0.85rem;
+        }
+        textarea { min-height: 72px; font-family: ui-monospace, monospace; }
+        a { color: #1d9bf0; }
+        code { font-size: 0.85em; }
+    </style>
+</head>
+<body>
+    <h1>Leave Management — API Tester</h1>
+    <p class="sub" id="origin-hint">Use API Gateway on port 8080 for login and all API calls.</p>
+
+    <div id="status" class="info">Checking session…</div>
+
+    <div class="card">
+        <h2>Login</h2>
+        <div class="buttons">
+            <button class="btn-google" type="button" onclick="loginGoogle()">Login with Google</button>
+        </div>
+        <p class="hint">Sets <code>auth_session</code> (or separate token cookies). Employee APIs require a valid access JWT at the gateway.</p>
+    </div>
+
+    <div class="card">
+        <h2>Auth API</h2>
+        <div class="buttons">
+            <button class="btn-get" type="button" onclick="callApi('GET', '/api/auth/status')">GET /api/auth/status</button>
+            <button class="btn-get" type="button" onclick="callApi('GET', '/api/auth/hello')">GET /api/auth/hello</button>
+            <button class="btn-post" type="button" onclick="callApi('POST', '/api/auth/refresh')">POST /api/auth/refresh</button>
+            <button class="btn-danger" type="button" onclick="callApi('POST', '/api/auth/logout')">POST /api/auth/logout</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Employee API</h2>
+        <p class="hint">Calls <code>/api/employees/**</code> through the gateway (JWT required). Last department / employee IDs are remembered locally.</p>
+
+        <div class="fields">
+            <div>
+                <label for="userId">Auth user id (Long)</label>
+                <input id="userId" type="number" placeholder="e.g. 1">
+            </div>
+            <div>
+                <label for="employeeId">Employee id (UUID)</label>
+                <input id="employeeId" type="text" placeholder="uuid">
+            </div>
+            <div>
+                <label for="managerId">Manager employee id (UUID)</label>
+                <input id="managerId" type="text" placeholder="uuid">
+            </div>
+            <div>
+                <label for="departmentId">Department id (UUID)</label>
+                <input id="departmentId" type="text" placeholder="uuid">
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-get" type="button" onclick="callApi('GET', '/api/employees')">GET list employees</button>
+            <button class="btn-get" type="button" onclick="getEmployeeById()">GET employee by id</button>
+            <button class="btn-get" type="button" onclick="getEmployeeByUserId()">GET by auth user id</button>
+            <button class="btn-get" type="button" onclick="callApi('GET', '/api/employees/departments')">GET departments</button>
+            <button class="btn-post" type="button" onclick="createDepartment()">POST department</button>
+            <button class="btn-post" type="button" onclick="createEmployee()">POST employee</button>
+            <button class="btn-put" type="button" onclick="assignManager()">PUT assign manager</button>
+            <button class="btn-get" type="button" onclick="getApprovalChain()">GET approval chain</button>
+            <button class="btn-danger" type="button" onclick="deactivateEmployee()">DELETE (deactivate)</button>
+        </div>
+
+        <label for="employeeBody">POST employee JSON (editable)</label>
+        <textarea id="employeeBody"></textarea>
+    </div>
+
+    <div class="card">
+        <h2>Response</h2>
+        <pre id="output">—</pre>
+    </div>
+
+    <p class="hint">
+        <a href="/callback.html">Callback page</a> ·
+        <a href="/index.html">Reload</a> ·
+        Static files live in <code>shared/static/</code>
+    </p>
+
+    <script>
+        const output = document.getElementById('output');
+        const statusEl = document.getElementById('status');
+        const LS_DEPT = 'lms_last_department_id';
+        const LS_EMP = 'lms_last_employee_id';
+
+        function setStatus(msg, type) {
+            statusEl.textContent = msg;
+            statusEl.className = type;
+        }
+
+        function loginGoogle() {
+            window.location.href = '/api/auth/google';
+        }
+
+        function val(id) {
+            return document.getElementById(id).value.trim();
+        }
+
+        function requireVal(id, label) {
+            const v = val(id);
+            if (!v) throw new Error(label + ' is required');
+            return v;
+        }
+
+        function defaultEmployeeBody() {
+            const deptId = val('departmentId') || localStorage.getItem(LS_DEPT) || '';
+            const userId = val('userId');
+            return JSON.stringify({
+                userId: userId ? Number(userId) : null,
+                email: 'tester@example.com',
+                firstName: 'Test',
+                lastName: 'User',
+                departmentId: deptId || null,
+                managerId: val('managerId') || null,
+                employmentType: 'FULL_TIME',
+                status: 'ACTIVE',
+                roleType: 'EMPLOYEE'
+            }, null, 2);
+        }
+
+        function initEmployeeBody() {
+            const ta = document.getElementById('employeeBody');
+            if (!ta.value.trim()) {
+                ta.value = defaultEmployeeBody();
+            }
+        }
+
+        function rememberIdsFromBody(body) {
+            if (!body || typeof body !== 'object') return;
+            if (body.id) {
+                document.getElementById('employeeId').value = body.id;
+                localStorage.setItem(LS_EMP, body.id);
+            }
+            if (body.departmentId) {
+                document.getElementById('departmentId').value = body.departmentId;
+                localStorage.setItem(LS_DEPT, body.departmentId);
+            }
+            if (Array.isArray(body.content) && body.content.length > 0 && body.content[0].id) {
+                document.getElementById('employeeId').value = body.content[0].id;
+                localStorage.setItem(LS_EMP, body.content[0].id);
+            }
+        }
+
+        async function callApi(method, path, body) {
+            output.textContent = 'Loading...';
+            const opts = {
+                method,
+                credentials: 'include',
+                headers: { 'Accept': 'application/json, text/plain, */*' }
+            };
+            if (body !== undefined) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = typeof body === 'string' ? body : JSON.stringify(body);
+            }
+            try {
+                const res = await fetch(path, opts);
+                const text = await res.text();
+                let parsed;
+                try { parsed = JSON.parse(text); } catch { parsed = text; }
+
+                output.textContent = JSON.stringify({
+                    status: res.status,
+                    statusText: res.statusText,
+                    body: parsed
+                }, null, 2);
+
+                if (res.ok) {
+                    setStatus(method + ' ' + path + ' → ' + res.status + ' OK', 'ok');
+                    rememberIdsFromBody(parsed);
+                    if (Array.isArray(parsed)) {
+                        const first = parsed[0];
+                        if (first && first.id) {
+                            document.getElementById('departmentId').value = first.id;
+                            localStorage.setItem(LS_DEPT, first.id);
+                        }
+                    }
+                } else {
+                    setStatus(method + ' ' + path + ' → ' + res.status, 'err');
+                }
+                return { res, parsed };
+            } catch (e) {
+                output.textContent = 'Error: ' + e.message;
+                setStatus('Request failed: ' + e.message, 'err');
+                throw e;
+            }
+        }
+
+        async function getEmployeeById() {
+            const id = requireVal('employeeId', 'Employee id');
+            await callApi('GET', '/api/employees/' + encodeURIComponent(id));
+        }
+
+        async function getEmployeeByUserId() {
+            const id = requireVal('userId', 'Auth user id');
+            await callApi('GET', '/api/employees/by-user/' + encodeURIComponent(id));
+        }
+
+        async function createDepartment() {
+            const name = prompt('Department name:', 'Engineering');
+            if (!name) return;
+            const description = prompt('Description (optional):', 'Engineering team') || '';
+            const { parsed } = await callApi('POST', '/api/employees/departments', {
+                name,
+                description
+            });
+            if (parsed && parsed.id) {
+                document.getElementById('departmentId').value = parsed.id;
+                localStorage.setItem(LS_DEPT, parsed.id);
+                document.getElementById('employeeBody').value = defaultEmployeeBody();
+            }
+        }
+
+        async function createEmployee() {
+            const raw = document.getElementById('employeeBody').value.trim();
+            let body;
+            try {
+                body = JSON.parse(raw);
+            } catch {
+                setStatus('Invalid JSON in employee body', 'err');
+                return;
+            }
+            const { parsed } = await callApi('POST', '/api/employees', body);
+            if (parsed && parsed.id) {
+                document.getElementById('employeeId').value = parsed.id;
+                localStorage.setItem(LS_EMP, parsed.id);
+            }
+        }
+
+        async function assignManager() {
+            const empId = requireVal('employeeId', 'Employee id');
+            const mgrId = requireVal('managerId', 'Manager id');
+            await callApi('PUT', '/api/employees/' + encodeURIComponent(empId) + '/manager', {
+                managerId: mgrId
+            });
+        }
+
+        async function getApprovalChain() {
+            const id = requireVal('employeeId', 'Employee id');
+            await callApi('GET', '/api/employees/internal/' + encodeURIComponent(id) + '/approval-chain');
+        }
+
+        async function deactivateEmployee() {
+            const id = requireVal('employeeId', 'Employee id');
+            if (!confirm('Deactivate employee ' + id + '?')) return;
+            await callApi('DELETE', '/api/employees/' + encodeURIComponent(id));
+        }
+
+        document.getElementById('origin-hint').textContent =
+            'Origin ' + window.location.origin + ' — login and APIs must use this port (8080 via gateway).';
+
+        async function checkSession() {
+            try {
+                const res = await fetch('/api/auth/status', { credentials: 'include' });
+                const body = await res.json();
+                if (body.authenticated) {
+                    setStatus('Logged in as ' + (body.email || 'unknown') + '. Auth and Employee APIs available.', 'ok');
+                } else if (new URLSearchParams(window.location.search).get('login') !== 'success') {
+                    setStatus('Not logged in (' + (body.reason || 'unknown') + '). Login first for Employee APIs.', 'info');
+                }
+            } catch (e) {
+                setStatus('Could not reach /api/auth/status: ' + e.message, 'err');
+            }
+        }
+
+        const storedDept = localStorage.getItem(LS_DEPT);
+        const storedEmp = localStorage.getItem(LS_EMP);
+        if (storedDept) document.getElementById('departmentId').value = storedDept;
+        if (storedEmp) document.getElementById('employeeId').value = storedEmp;
+
+        initEmployeeBody();
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('login') === 'success') {
+            setStatus('Google login finished. Checking session…', 'info');
+            checkSession();
+        } else if (params.get('error')) {
+            setStatus('Login failed: ' + (params.get('message') || params.get('error')), 'err');
+        } else {
+            checkSession();
+        }
+    </script>
+</body>
+</html>

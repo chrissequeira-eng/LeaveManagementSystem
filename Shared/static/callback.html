@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login callback</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 480px;
+            margin: 4rem auto;
+            padding: 1rem;
+            text-align: center;
+            background: #0f1419;
+            color: #e7e9ea;
+        }
+        a {
+            display: inline-block;
+            margin-top: 1.5rem;
+            padding: 0.75rem 1.25rem;
+            background: #7856ff;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        .ok { color: #00ba7c; }
+        .err { color: #f4212e; }
+    </style>
+</head>
+<body>
+    <h1 id="title">Processing login…</h1>
+    <p id="msg"></p>
+    <a href="/index.html">Go to API tester</a>
+    <script>
+        const p = new URLSearchParams(location.search);
+        const title = document.getElementById('title');
+        const msg = document.getElementById('msg');
+        if (p.get('login') === 'success') {
+            title.textContent = 'Login successful';
+            title.className = 'ok';
+            msg.textContent = 'Auth cookies were set. Open the tester to call Auth and Employee APIs.';
+        } else if (p.get('error')) {
+            title.textContent = 'Login failed';
+            title.className = 'err';
+            msg.textContent = p.get('message') || p.get('error');
+        } else {
+            title.textContent = 'Callback';
+            msg.textContent = 'No status in URL. You may have opened this page directly.';
+        }
+    </script>
+</body>
+</html>

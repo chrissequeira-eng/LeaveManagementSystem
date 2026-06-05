@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/Infrastructure/ApiGateway/ApiGateway.iml" filepath="$PROJECT_DIR$/Infrastructure/ApiGateway/ApiGateway.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Services/AuthService/AuthService.iml" filepath="$PROJECT_DIR$/Services/AuthService/AuthService.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Infrastructure/ConfigServer/ConfigServer.iml" filepath="$PROJECT_DIR$/Infrastructure/ConfigServer/ConfigServer.iml" />
+    </modules>
+  </component>
+</project>

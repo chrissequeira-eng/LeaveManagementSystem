@@ -1,0 +1,89 @@
+server:
+  port: 8081
+  # Honor X-Forwarded-* from API Gateway so OAuth redirect_uri uses :8080, not :8081.
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: auth-service
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/authdb?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: Chris@2026
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    hikari:
+      pool-name: AuthHikariPool
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-timeout: 20000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+    show-sql: true
+
+    properties:
+      hibernate:
+        format_sql: true
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: 493686149290-tp070svh5kqkgeeeugkb5ndhsaj25hnp.apps.googleusercontent.com
+            client-secret: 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
+            # Uses request base URL (respects X-Forwarded-* from gateway when present).
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope:
+              - email
+              - profile
+app:
+  oauth2:
+    public-base-url: ${OAUTH2_PUBLIC_BASE_URL:http://localhost:8080}
+    # Relative path keeps callback on the same port as login (8080 gateway or 8081 direct).
+    frontend-redirect-url: ${OAUTH2_FRONTEND_REDIRECT_URL:/callback.html}
+  auth:
+    jwt:
+      secret: ${JWT_SECRET:mysecretkeymysecretkeymysecretkey123456}
+      expiration-seconds: ${JWT_EXPIRATION_SECONDS:900}
+    cookie:
+      access-name: ${ACCESS_COOKIE_NAME:access_token}
+      refresh-name: ${REFRESH_COOKIE_NAME:refresh_token}
+      # Single Set-Cookie survives API Gateway proxying (multiple Set-Cookie headers are often dropped).
+      session-name: ${AUTH_SESSION_COOKIE_NAME:auth_session}
+      use-combined-session-cookie: ${AUTH_USE_COMBINED_COOKIE:true}
+      same-site: ${AUTH_COOKIE_SAMESITE:Lax}
+      domain: ${AUTH_COOKIE_DOMAIN:}
+      secure: ${AUTH_COOKIE_SECURE:false}
+      access-max-age-seconds: ${ACCESS_COOKIE_MAX_AGE:900}
+      refresh-max-age-seconds: ${REFRESH_COOKIE_MAX_AGE:604800}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+    register-with-eureka: ${EUREKA_REGISTER:true}
+    fetch-registry: ${EUREKA_FETCH:true}
+#    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"

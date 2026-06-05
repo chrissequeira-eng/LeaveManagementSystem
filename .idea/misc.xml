@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ExternalStorageConfigurationManager" enabled="true" />
+  <component name="MavenProjectsManager">
+    <option name="originalFiles">
+      <list>
+        <option value="$PROJECT_DIR$/Infrastructure/ApiGateway/pom.xml" />
+        <option value="$PROJECT_DIR$/Infrastructure/ConfigServer/pom.xml" />
+        <option value="$PROJECT_DIR$/Infrastructure/ServiceRegistery/pom.xml" />
+        <option value="$PROJECT_DIR$/Services/AuthService/pom.xml" />
+        <option value="$PROJECT_DIR$/Services/EmployeeService/pom.xml" />
+      </list>
+    </option>
+  </component>
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_21" default="true" project-jdk-name="ms-21" project-jdk-type="JavaSDK">
+    <output url="file://$PROJECT_DIR$/out" />
+  </component>
+</project>

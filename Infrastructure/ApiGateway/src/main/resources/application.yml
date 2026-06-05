@@ -1,0 +1,78 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+      server:
+        webmvc:
+          # Required so Auth Service sees the gateway host (8080) when building OAuth redirect_uri.
+          trusted-proxies: ${GATEWAY_TRUSTED_PROXIES:.*}
+          x-forwarded-request-headers-filter:
+            enabled: true
+          forwarded-request-headers-filter:
+            enabled: true
+
+      mvc:
+        routes:
+          - id: employee-service
+            uri: lb://EMPLOYEE-SERVICE
+            predicates:
+              - Path=/api/employees/**
+
+          - id: leave-service
+            uri: lb://LEAVE-SERVICE
+            predicates:
+              - Path=/api/leaves/**
+
+          - id: auth-service
+            uri: lb://AUTH-SERVICE
+            predicates:
+              - Path=/api/auth/**
+
+          - id: auth-oauth2
+            uri: lb://AUTH-SERVICE
+            predicates:
+              - Path=/oauth2/**
+
+          - id: auth-oauth2-callback
+            uri: lb://AUTH-SERVICE
+            predicates:
+              - Path=/login/oauth2/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+
+app:
+  auth:
+    jwt:
+      secret: ${JWT_SECRET:mysecretkeymysecretkeymysecretkey123456}
+    cookie:
+      access-name: ${ACCESS_COOKIE_NAME:access_token}
+      session-name: ${AUTH_SESSION_COOKIE_NAME:auth_session}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,*
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
